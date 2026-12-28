@@ -6,7 +6,8 @@ Pengolah gambar untuk **web** (Node.js + PostgreSQL) dan **Android** (React Nati
 | --- | --- |
 | `app/` | Aplikasi React Native (Expo SDK 58 + Skia): Android dan web |
 | `server/` | API Node.js, AI Cutout, panel admin, dan hasil build web di `server/web/` |
-| `tools/` | Skrip pembuat stiker, latar, dan logo |
+| `contoh-twibbon/` | Tiga bingkai contoh untuk diunggah lewat panel admin |
+| `tools/` | Skrip pembuat stiker, latar, logo, dan bingkai contoh |
 
 ## 1. Jalankan versi web (Windows)
 
@@ -47,6 +48,21 @@ Hasil build web sudah disertakan. Setelah mengubah kode di `app/`, bangun ulang 
   ```
 - Cadangkan database **dan** folder `DATA_DIR` (foto proyek dan paket toko).
 
+### Memperbarui versi yang sudah berjalan
+
+1. Cadangkan database.
+2. Ekstrak zip baru menimpa folder lama. `.env` dan `data/` tidak ada di dalam zip, jadi tidak tertimpa.
+3. Di `server/`, jalankan `npm install`, lalu mulai ulang server. Tabel baru dibuat otomatis.
+4. Buat APK baru bila ada perubahan di `app/`.
+
+### Twibbon
+
+Admin membuka **Panel admin → Twibbon → Tambah twibbon**, lalu mengunggah bingkai PNG yang punya lubang transparan (disarankan 1080×1080 atau 1080×1350). Server mencari lubang terbesar dan foto pengguna otomatis dipaskan di sana. Bingkai tanpa bagian transparan ditolak.
+
+- **Salin tautan** memberi alamat seperti `https://domain/petak/?twibbon=kode` yang langsung membuka bingkai itu di browser.
+- Caption (opsional) muncul setelah gambar disimpan, lengkap dengan tombol salin.
+- Foto pengguna diolah di perangkatnya dan tidak dikirim ke server, kecuali saat memakai AI Cutout atau menyimpan proyek ke akun.
+
 ## 2. Buat APK Android
 
 Isi alamat server di `app/app.json` → `extra.apiUrl` (misalnya `https://petak.kampus.ac.id`), lalu pilih satu cara:
@@ -69,6 +85,7 @@ Semua alat edit berjalan di perangkat dan tetap bisa dipakai tanpa internet di A
 
 - **AI Cutout:** foto diproses di memori server lalu dibuang, tidak disimpan.
 - **Akun:** menyimpan proyek agar bisa dibuka di HP dan web.
+- **Twibbon:** daftar bingkai dari admin. Yang sudah dibuka tersimpan di proyek.
 - **Toko:** paket stiker, latar, dan font yang diunggah admin.
 
 Model bawaan `u2netp.onnx` ringan (4,5 MB). Untuk tepi yang lebih rapi, unduh `silueta.onnx` (44 MB) dari halaman rilis v0.0.0 proyek `danielgatis/rembg` di GitHub, taruh di `server/models/`, lalu isi `CUTOUT_MODEL=silueta.onnx`.

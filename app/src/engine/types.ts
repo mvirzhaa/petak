@@ -38,10 +38,12 @@ export type StickerLayer = Base & { type: 'sticker'; p: string; i: number; w: nu
 export type Stroke = { b: string; c: string; s: number; p: number[] };
 export type DrawLayer = Base & { type: 'draw'; strokes: Stroke[] };
 export type Layer = TextLayer | ImageLayer | StickerLayer | DrawLayer;
-export type Mode = 'edit' | 'collage' | 'freestyle' | 'template' | 'multifit';
+export type Mode = 'edit' | 'collage' | 'freestyle' | 'template' | 'multifit' | 'twibbon';
+/** Bingkai twibbon di atas foto. area = lubang foto, 0..1 terhadap kanvas. */
+export type Twibbon = { id: string; src: string; judul: string; caption: string; area: Rect };
 export type Doc = {
   v: 1; mode: Mode; ratio: { id: string; r: number }; bg: Bg;
-  photo?: Photo; frame: Frame;
+  photo?: Photo; twibbon?: Twibbon; frame: Frame;
   cells: Cell[]; layout?: Layout; margin: { outer: number; inner: number; corner: number }; border: { c: string | null; w: number };
   layers: Layer[];
 };
@@ -69,7 +71,7 @@ export const flipV = (i: ImgState): ImgState => ({ ...i, flipV: !i.flipV, crop: 
 export function docAssets(d: Doc): string[] {
   const s = new Set<string>(); const add = (i?: ImgState | null) => { if (i) { s.add(i.src); if (i.mask) s.add(i.mask); } };
   add(d.photo?.img); d.cells.forEach((c) => add(c.img)); d.layers.forEach((l) => { if (l.type === 'image') add(l.img); if (l.type === 'sticker') s.add('stk:' + l.p); });
-  if (d.bg.t === 'img') s.add(d.bg.id);
+  if (d.bg.t === 'img') s.add(d.bg.id); if (d.twibbon) s.add(d.twibbon.src);
   return [...s].filter((x) => x.startsWith('u:'));
 }
 /** Titik layar (0..1 terhadap lebar tampilan) -> titik sumber foto (0..1 terhadap lebar sumber). */

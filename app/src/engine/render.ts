@@ -95,7 +95,7 @@ export function drawBg(c: SkCanvas, env: Env, bg: Bg, W: number, H: number, src:
   const b = src ? blurred(env, src, bg.s, W / H) : null; if (b) c.drawImageRectOptions(b, R(0, 0, b.width(), b.height()), R(0, 0, W, H), 1, 0, paint()); else c.drawRect(R(0, 0, W, H), paint('#ffffff'));
 }
 /** Kotak foto utama (belum diputar) pada mode Edit. */
-export function photoRect(d: Doc, W: number, H: number): Rect { const p = d.photo!, z = imgSize(p.img), f = d.frame.shape ? Math.max : Math.min, k = f(W / z.w, H / z.h) * p.s, w = z.w * k, h = z.h * k; return { x: W / 2 + p.x * W - w / 2, y: H / 2 + p.y * H - h / 2, w, h }; }
+export function photoRect(d: Doc, W: number, H: number): Rect { const p = d.photo!, z = imgSize(p.img), a = d.twibbon?.area ?? { x: 0, y: 0, w: 1, h: 1 }, f = d.frame.shape || d.twibbon ? Math.max : Math.min, k = f((a.w * W) / z.w, (a.h * H) / z.h) * p.s, w = z.w * k, h = z.h * k; return { x: (a.x + a.w / 2 + p.x) * W - w / 2, y: (a.y + a.h / 2 + p.y) * H - h / 2, w, h }; }
 export const shapeBox = (d: Doc, W: number, H: number) => { const s = Math.min(W, H) * (0.5 + d.frame.size / 200); return { x: (W - s) / 2, y: (H - s) / 2, s }; };
 const svgPath = (d: string, x: number, y: number, w: number, h: number): SkPath => { const s = keep(Skia.Path.MakeFromSVGString(d)!), m = keep(Skia.Matrix()); m.translate(x, y); m.scale(w / 100, h / 100); const b = keep(Skia.PathBuilder.Make()); b.addPath(s, m); return keep(b.build()); };
 function drawPhoto(c: SkCanvas, env: Env, d: Doc, W: number, H: number) {
@@ -165,10 +165,11 @@ function drawFrameStyle(c: SkCanvas, env: Env, d: Doc, W: number, H: number) {
   else if (f === 'bayang') { const p = paint(k === '#ffffff' ? '#000000' : k, 0.75); p.setMaskFilter(keep(Skia.MaskFilter.MakeBlur(BlurStyle.Normal, u * 0.05, true))); p.setStyle(PaintStyle.Stroke); p.setStrokeWidth(u * 0.09); c.save(); c.clipRect(R(0, 0, W, H), ClipOp.Intersect, true); c.drawRect(R(0, 0, W, H), p); c.restore(); }
   else if (f === 'batik') { const sk = env.img('bg:batik-1'), t = u * 0.075; if (sk) { const b = keep(Skia.PathBuilder.Make()); b.addRect(R(0, 0, W, H)); b.addRect(R(t, t, W - 2 * t, H - 2 * t)); b.setFillType(FillType.EvenOdd); c.save(); c.clipPath(keep(b.build()), ClipOp.Intersect, true); drawBg(c, env, { t: 'img', id: 'bg:batik-1' }, W, H, null); c.restore(); const p = stroke('#e8c98f', u * 0.006); c.drawRect(R(t, t, W - 2 * t, H - 2 * t), p); } }
 }
+function drawTwibbon(c: SkCanvas, env: Env, d: Doc, W: number, H: number) { const t = d.twibbon!, sk = env.img(t.src), a = t.area; if (!d.photo && env.ui) c.drawRect(R(a.x * W, a.y * H, a.w * W, a.h * H), paint('#d3dbd7')); if (sk) c.drawImageRectOptions(sk, R(0, 0, sk.width(), sk.height()), R(0, 0, W, H), 1, 2, paint()); }
 export function drawDoc(c: SkCanvas, d: Doc, W: number, H: number, env: Env) {
   try {
     c.save(); c.clipRect(R(0, 0, W, H), ClipOp.Intersect, true); drawBg(c, env, d.bg, W, H, firstImg(d));
-    if (d.photo) drawPhoto(c, env, d, W, H); if (d.cells.length) drawCells(c, env, d, W, H); drawFrameStyle(c, env, d, W, H);
+    if (d.photo) drawPhoto(c, env, d, W, H); if (d.twibbon) drawTwibbon(c, env, d, W, H); if (d.cells.length) drawCells(c, env, d, W, H); drawFrameStyle(c, env, d, W, H);
     for (const l of d.layers) if (l.id !== env.hide) drawLayer(c, env, l, W, H); c.restore();
   } finally { flushArena(); }
 }

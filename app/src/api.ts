@@ -31,4 +31,9 @@ export async function cloudSave(id: string, judul: string, doc: Doc, thumb: stri
 export const assetUrl = (id: string) => base + '/api/aset/' + encodeURIComponent(id);
 export type Paket = { id: string; jenis: 'stiker' | 'latar' | 'font'; nama: string; items: { id: string; nama: string }[] };
 export const katalog = () => call<{ paket: Paket[]; banner: { id: string; judul: string }[] }>('/katalog');
+export type TwibbonInfo = { id: string; kode: string; judul: string; caption: string; lebar: number; tinggi: number; area: { x: number; y: number; w: number; h: number } };
+export const twibbonList = () => call<{ twibbon: TwibbonInfo[] }>('/twibbon').then((r) => r.twibbon);
+export const twibbonGet = (kode: string) => call<{ twibbon: TwibbonInfo }>('/twibbon/' + encodeURIComponent(kode)).then((r) => r.twibbon);
+export const twibbonUrl = (id: string, kecil = false) => base + '/api/twibbon/berkas/' + id + (kecil ? '?kecil=1' : '');
+export const twibbonPakai = (id: string) => call(`/twibbon/${id}/pakai`, { method: 'POST' }).catch(() => {});
 export const paketUrl = (item: string, kecil = false) => base + '/api/paket/berkas/' + item + (kecil ? '?kecil=1' : '');
