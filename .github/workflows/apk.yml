@@ -1,25 +1,47 @@
-# Membuat APK di GitHub, tanpa Android Studio. Jalankan dari tab Actions > Buat APK > Run workflow.
+# Membuat APK Android modern (arm64-v8a) di GitHub, tanpa Android Studio.
+# Jalankan dari tab Actions > Buat APK > Run workflow.
 name: Buat APK
 on:
   workflow_dispatch:
     inputs:
       api:
-        description: Alamat server, misalnya https://petak.kampus.ac.id
+        description: Alamat server backend
         required: true
+        default: 'https://utility.uika-bogor.ac.id/petak'
+      archs:
+        description: Arsitektur CPU target (arm64-v8a = Android modern 64-bit, ukuran paling kecil)
+        required: true
+        type: choice
+        default: 'arm64-v8a'
+        options:
+          - 'arm64-v8a'
+          - 'arm64-v8a,armeabi-v7a'
 jobs:
   apk:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: app } }
-    env: { PETAK_API_URL: "${{ inputs.api }}" }
+    env:
+      PETAK_API_URL: ${{ inputs.api }}
+      PETAK_ANDROID_ARCHS: ${{ inputs.archs }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
+        with:
+          distribution: temurin
+          java-version: 17
       - run: npm ci
       - run: npx expo prebuild -p android --no-install
-      - run: ./gradlew assembleRelease --no-daemon
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=${{ inputs.archs }}
         working-directory: app/android
+      - name: Cek ukuran APK
+        run: ls -lh android/app/build/outputs/apk/release/*.apk
       - uses: actions/upload-artifact@v4
-        with: { name: Petak-APK, path: app/android/app/build/outputs/apk/release/app-release.apk }
+        with:
+          name: Petak-APK
+          path: app/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 30
