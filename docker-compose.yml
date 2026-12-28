@@ -10,8 +10,8 @@ services:
     build: ./server
     restart: unless-stopped
     env_file: server/.env
-    environment: { DATABASE_URL: "postgres://petak:${DB_PASSWORD}@db:5432/petak", DATA_DIR: /data }
-    ports: ["8080:8080"]
+    environment: { PORT: 8080, DATABASE_URL: "postgres://petak:${DB_PASSWORD}@db:5432/petak", DATA_DIR: /data }
+    ports: ["127.0.0.1:${PETAK_PORT:-3009}:8080"]
     volumes: ["data:/data"]
     depends_on: { db: { condition: service_healthy } }
 volumes: { db: {}, data: {} }
