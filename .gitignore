@@ -4,5 +4,6 @@ dist/
 android/
 ios/
 .env
-data/
+server/data/
+/data/
 *.log
