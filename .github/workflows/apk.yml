@@ -1,7 +1,12 @@
-# Membuat APK Android modern (arm64-v8a) di GitHub, tanpa Android Studio.
-# Jalankan dari tab Actions > Buat APK > Run workflow.
+# Membuat APK Android modern (arm64-v8a) otomatis saat push ke main (jika app/ berubah)
+# atau manual dari tab Actions > Buat APK > Run workflow.
 name: Buat APK
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '.github/workflows/apk.yml'
   workflow_dispatch:
     inputs:
       api:
@@ -16,13 +21,16 @@ on:
         options:
           - 'arm64-v8a'
           - 'arm64-v8a,armeabi-v7a'
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   apk:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: app } }
     env:
-      PETAK_API_URL: ${{ inputs.api }}
-      PETAK_ANDROID_ARCHS: ${{ inputs.archs }}
+      PETAK_API_URL: ${{ inputs.api || 'https://utility.uika-bogor.ac.id/petak' }}
+      PETAK_ANDROID_ARCHS: ${{ inputs.archs || 'arm64-v8a' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -36,7 +44,7 @@ jobs:
           java-version: 17
       - run: npm ci
       - run: npx expo prebuild -p android --no-install
-      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=${{ inputs.archs }}
+      - run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=${{ env.PETAK_ANDROID_ARCHS }}
         working-directory: app/android
       - name: Cek ukuran APK
         run: ls -lh android/app/build/outputs/apk/release/*.apk
