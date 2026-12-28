@@ -1,0 +1,36 @@
+/** Matriks warna 4x5 (baris-mayor, nilai 0..1). */
+export type M = number[];
+export const ID: M = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
+export const mul = (a: M, b: M): M => { const o: M = new Array(20).fill(0); for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) { let v = c === 4 ? a[r * 5 + 4] : 0; for (let k = 0; k < 4; k++) v += a[r * 5 + k] * b[k * 5 + c]; o[r * 5 + c] = v; } return o; };
+export const chain = (...ms: M[]) => ms.reduce((acc, m) => mul(m, acc), ID);
+const R = 0.2126, G = 0.7152, B = 0.0722;
+export const sat = (s: number): M => { const i = 1 - s; return [i * R + s, i * G, i * B, 0, 0, i * R, i * G + s, i * B, 0, 0, i * R, i * G, i * B + s, 0, 0, 0, 0, 0, 1, 0]; };
+export const con = (c: number): M => { const o = 0.5 - c / 2; return [c, 0, 0, 0, o, 0, c, 0, 0, o, 0, 0, c, 0, o, 0, 0, 0, 1, 0]; };
+export const gain = (r: number, g = r, b = r): M => [r, 0, 0, 0, 0, 0, g, 0, 0, 0, 0, 0, b, 0, 0, 0, 0, 0, 1, 0];
+export const lift = (r: number, g = r, b = r): M => [1 - r, 0, 0, 0, r, 0, 1 - g, 0, 0, g, 0, 0, 1 - b, 0, b, 0, 0, 0, 1, 0];
+export const duo = (d: [number, number, number], l: [number, number, number]): M => { const row = (i: number) => { const k = l[i] - d[i]; return [k * R, k * G, k * B, 0, d[i]]; }; return [...row(0), ...row(1), ...row(2), 0, 0, 0, 1, 0]; };
+export const sepia = (a: number): M => { const s = [0.393, 0.769, 0.189, 0, 0, 0.349, 0.686, 0.168, 0, 0, 0.272, 0.534, 0.131, 0, 0, 0, 0, 0, 1, 0]; return s.map((v, i) => v * a + ID[i] * (1 - a)); };
+export const hue = (deg: number): M => { const a = (deg * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); return [R + c * (1 - R) - s * R, G - c * G - s * G, B - c * B + s * (1 - B), 0, 0, R - c * R + s * 0.143, G + c * (1 - G) + s * 0.14, B - c * B - s * 0.283, 0, 0, R - c * R - s * (1 - R), G - c * G + s * G, B + c * (1 - B) + s * B, 0, 0, 0, 0, 0, 1, 0]; };
+export type Filter = { id: string; cat: string; m: M };
+export type FilterCat = { id: string; nama: string; c: string; items: Filter[] };
+const cat = (id: string, nama: string, c: string, ms: M[]): FilterCat => ({ id, nama, c, items: ms.map((m, i) => ({ id: `${id}-${i + 1}`, cat: id, m })) });
+export const FILTERS: FilterCat[] = [
+  cat('ALAMI', 'Alami', '#3a3f3d', [chain(sat(1.12), con(1.06), gain(1.03)), chain(gain(1.06, 1.03, 0.98), con(1.04)), chain(gain(0.98, 1.02, 1.06), con(1.05)), chain(con(0.94), lift(0.04), sat(1.08)), chain(con(1.12), sat(0.94))]),
+  cat('SENJA', 'Senja', '#ef8354', [chain(gain(1.12, 1.01, 0.88), con(1.05), lift(0.03, 0.01, 0.02)), chain(gain(1.18, 0.98, 0.82), sat(1.1)), chain(gain(1.1, 1, 0.9), lift(0.1, 0.05, 0.08), sat(0.9)), chain(gain(1.08, 0.94, 0.92), con(1.14), lift(0.05, 0, 0.05)), chain(sepia(0.35), gain(1.08, 1, 0.96), con(1.1))]),
+  cat('SINEMA', 'Sinema', '#0f8b8d', [chain(con(1.14), lift(0, 0.03, 0.06), gain(1.06, 1, 0.95), sat(0.9)), chain(con(1.2), gain(0.94, 1.02, 1.08), sat(0.8)), chain(lift(0.02, 0.05, 0.07), gain(1.1, 1, 0.88), sat(0.95)), chain(con(1.1), gain(1.04, 1.03, 0.9), lift(0.04, 0.05, 0.02), sat(0.85)), chain(con(1.24), sat(0.65), gain(0.98, 1, 1.05))]),
+  cat('MONO', 'Mono', '#6b6b6b', [sat(0), chain(sat(0), con(1.3)), chain(sat(0), con(0.8), lift(0.08)), chain(sat(0), con(1.55), gain(1.05)), chain(sat(0), gain(1.05, 1, 0.92), con(1.1)), chain(sat(0), gain(0.94, 0.98, 1.06), con(1.1)), chain(sat(0), gain(1.25), con(1.15))]),
+  cat('HUTAN', 'Hutan', '#2d6a4f', [chain(gain(0.96, 1.06, 0.92), con(1.08)), chain(gain(0.92, 1.04, 0.98), con(1.12), sat(0.85)), chain(gain(1, 1.08, 0.86), lift(0.03, 0.05, 0.01)), chain(hue(12), gain(0.96, 1.04, 0.94), sat(1.1)), chain(gain(0.9, 1, 0.92), con(1.18), sat(0.7))]),
+  cat('BUMI', 'Bumi', '#c2571a', [chain(sepia(0.22), con(1.12), sat(1.1)), chain(gain(1.1, 0.98, 0.84), con(1.1), sat(0.85)), chain(sepia(0.45), con(1.15)), chain(gain(1.06, 0.96, 0.86), lift(0.05, 0.03, 0.01), sat(0.75)), chain(gain(1.12, 1.02, 0.8), con(1.18), sat(0.9))]),
+  cat('LEZAT', 'Lezat', '#f4a340', [chain(sat(1.28), con(1.06), gain(1.05, 1.02, 0.96)), chain(sat(1.2), gain(1.08, 1.04, 0.94), lift(0.02)), chain(sat(1.35), con(1.1)), chain(gain(1.12, 1.08, 1), sat(1.15))]),
+  cat('ESTETIK', 'Estetik', '#b5446e', [chain(lift(0.12, 0.05, 0.12), con(1.05), sat(0.9)), chain(gain(1.05, 0.95, 1.04), lift(0.08, 0.04, 0.1)), chain(con(0.86), lift(0.1, 0.08, 0.12), sat(0.8)), chain(gain(1.08, 0.94, 0.98), con(1.14), sat(0.8)), chain(lift(0.06, 0.1, 0.12), sat(0.72), con(1.08)), chain(hue(-8), lift(0.08, 0.03, 0.06), sat(1.05))]),
+  cat('MANIS', 'Manis', '#e88ac0', [chain(gain(1.08, 1, 1.05), lift(0.06, 0.02, 0.05)), chain(gain(1.1, 1.04, 1.08), con(0.92), lift(0.05)), chain(lift(0.14, 0.07, 0.11), sat(1.05)), chain(gain(1.12, 1.06, 1.06), con(0.88), sat(0.92), lift(0.06, 0.03, 0.05))]),
+  cat('FILM', 'Film', '#caa437', [chain(lift(0.09, 0.08, 0.05), con(1.08), gain(1.02, 1, 0.92), sat(0.88)), chain(lift(0.06, 0.09, 0.08), con(1.12), sat(0.8)), chain(gain(1.05, 1.02, 0.9), lift(0.1, 0.07, 0.09), sat(0.78)), chain(con(1.2), lift(0.08), gain(1.04, 0.99, 0.93)), chain(lift(0.04, 0.02, 0.1), gain(1.08, 1.02, 0.94), con(1.05))]),
+  cat('DINGIN', 'Dingin', '#4f7cac', [chain(gain(0.92, 1, 1.12), con(1.05)), chain(gain(0.9, 0.99, 1.1), sat(0.75), lift(0.02, 0.04, 0.08)), chain(gain(0.95, 1.02, 1.1), con(1.16)), chain(gain(0.96, 1.02, 1.08), con(0.9), lift(0.06, 0.08, 0.1))]),
+  cat('NEON', 'Neon', '#c026d3', [duo([0.13, 0.02, 0.36], [1, 0.45, 0.6]), duo([0.02, 0.1, 0.3], [0.3, 1, 0.9]), duo([0.3, 0, 0.35], [1, 0.9, 0.3]), chain(hue(40), sat(1.5), con(1.15)), chain(hue(-60), sat(1.6), con(1.1)), duo([0, 0.15, 0.1], [0.95, 1, 0.55])]),
+  cat('POP', 'Pop', '#e4572e', [duo([0.85, 0.1, 0.1], [1, 0.93, 0.75]), duo([0.05, 0.2, 0.55], [1, 0.95, 0.85]), duo([0.06, 0.35, 0.3], [1, 0.85, 0.7]), duo([0.18, 0.1, 0.05], [0.98, 0.75, 0.35]), chain(sat(1.8), con(1.3))]),
+];
+const idx = new Map(FILTERS.flatMap((c) => c.items).map((x) => [x.id, x]));
+export const filterById = (id?: string) => (id ? idx.get(id) : undefined);
+export const PALETTE = ['#ffffff', '#b9bbbb', '#4d4f4f', '#222424', '#000000', '#ffd8cf', '#f8aa9b', '#eb5e5e', '#cc3344', '#ff0000', '#fdeec2', '#fbe26c', '#f2b157', '#fb8142', '#ef4a1c', '#fff0f1', '#ffdbe2', '#ffa3ba', '#ff5e9a', '#d6246e', '#f1e4ff', '#cfb0f5', '#9a62e0', '#6a2fb5', '#3e1470', '#e0f7ff', '#8be3fb', '#00b4d8', '#0a83c2', '#0b3f7d', '#e3f2ed', '#b3cfc0', '#4cae9a', '#0f766e', '#12453f', '#eef7d5', '#c5e17a', '#84b82c', '#4a7c1f', '#29470f', '#f3e6d6', '#d6b48a', '#a4703f', '#6d4320', '#3b210d'];
+export const GRADIENTS: { c: string[]; a: number }[] = [
+  { c: ['#ff9a76', '#ffd56b'], a: 45 }, { c: ['#f857a6', '#ff5858'], a: 45 }, { c: ['#43cea2', '#185a9d'], a: 90 }, { c: ['#a8edea', '#fed6e3'], a: 45 }, { c: ['#ffecd2', '#fcb69f'], a: 90 }, { c: ['#0f766e', '#c5e17a'], a: 45 }, { c: ['#12c2e9', '#c471ed', '#f64f59'], a: 45 }, { c: ['#0b3f7d', '#00b4d8'], a: 90 }, { c: ['#ffd1dc', '#cfb0f5'], a: 45 }, { c: ['#232526', '#5c6166'], a: 90 }, { c: ['#f7ff00', '#db36a4'], a: 45 }, { c: ['#fdfbfb', '#d7dde8'], a: 90 }, { c: ['#fbe26c', '#4cae9a'], a: 90 }, { c: ['#3e1470', '#ff7a45', '#fbe26c'], a: 90 }, { c: ['#84fab0', '#8fd3f4'], a: 45 }, { c: ['#e96443', '#904e95'], a: 45 }];

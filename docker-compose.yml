@@ -1,0 +1,17 @@
+# Isi server/.env lebih dulu (salin dari server/.env.example)
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment: { POSTGRES_USER: petak, POSTGRES_DB: petak, POSTGRES_PASSWORD: "${DB_PASSWORD:?isi DB_PASSWORD}" }
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "petak"], interval: 5s, retries: 10 }
+  petak:
+    build: ./server
+    restart: unless-stopped
+    env_file: server/.env
+    environment: { DATABASE_URL: "postgres://petak:${DB_PASSWORD}@db:5432/petak", DATA_DIR: /data }
+    ports: ["8080:8080"]
+    volumes: ["data:/data"]
+    depends_on: { db: { condition: service_healthy } }
+volumes: { db: {}, data: {} }
